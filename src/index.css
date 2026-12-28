@@ -1,0 +1,229 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+    --font-body: "DM Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+    /* Light Mode = Soft Warm Eye-Care Canvas */
+    --canvas-bg: #efeade;
+    --surface-glass: rgba(255, 252, 245, 0.88);
+    --surface-glass-strong: rgba(255, 253, 248, 0.96);
+    --surface-glass-subtle: rgba(255, 250, 242, 0.72);
+    --surface-nav: rgba(246, 242, 232, 0.92);
+    --border-glass: rgba(86, 72, 48, 0.14);
+    --border-glass-highlight: rgba(255, 255, 255, 0.82);
+    --shadow-glass-depth: rgba(68, 56, 36, 0.12);
+    --text-primary: #241f18;
+    --text-secondary: #4c4336;
+    --text-muted: #6e6352;
+    --accent: #0f766e;
+    --accent-hover: #0d625b;
+    --accent-soft: rgba(15, 118, 110, 0.14);
+    --ambient-1: rgba(20, 184, 166, 0.18);
+    --ambient-2: rgba(245, 195, 120, 0.2);
+    --ambient-3: rgba(125, 196, 178, 0.16);
+    --glass-btn-bg: rgba(255, 252, 246, 0.84);
+    --glass-btn-hover: rgba(255, 254, 250, 0.96);
+    --glass-btn-primary-top: #14968a;
+    --glass-btn-primary-bottom: #0d6c64;
+  }
+
+  .dark {
+    --canvas-bg: #081214;
+    --surface-glass: rgba(16, 31, 35, 0.88);
+    --surface-glass-strong: rgba(18, 34, 38, 0.96);
+    --surface-glass-subtle: rgba(255, 255, 255, 0.06);
+    --surface-nav: rgba(10, 22, 25, 0.92);
+    --border-glass: rgba(226, 242, 240, 0.14);
+    --border-glass-highlight: rgba(255, 255, 255, 0.12);
+    --shadow-glass-depth: rgba(0, 0, 0, 0.36);
+    --text-primary: #edf6f5;
+    --text-secondary: #b9cfce;
+    --text-muted: #8aa7a7;
+    --accent: #14b8a6;
+    --accent-hover: #0d9488;
+    --accent-soft: rgba(20, 184, 166, 0.18);
+    --ambient-1: rgba(20, 184, 166, 0.18);
+    --ambient-2: rgba(14, 116, 144, 0.22);
+    --ambient-3: rgba(16, 185, 129, 0.12);
+    --glass-btn-bg: rgba(255, 255, 255, 0.08);
+    --glass-btn-hover: rgba(255, 255, 255, 0.14);
+    --glass-btn-primary-top: #14a89a;
+    --glass-btn-primary-bottom: #0d766e;
+  }
+
+  html {
+    font-family: var(--font-body);
+    background-color: var(--canvas-bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--canvas-bg);
+    background-image:
+      radial-gradient(ellipse 75% 45% at 10% 5%, var(--ambient-1), transparent 60%),
+      radial-gradient(ellipse 70% 42% at 90% 10%, var(--ambient-2), transparent 58%),
+      radial-gradient(ellipse 75% 45% at 50% 95%, var(--ambient-3), transparent 62%);
+    background-repeat: no-repeat;
+    color: var(--text-primary);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Lightweight Glass Surfaces (zero heavy nested blurs on mobile for 60 FPS scrolling) */
+.glass-panel {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glass);
+  box-shadow:
+    inset 0 1px 0 0 var(--border-glass-highlight),
+    0 6px 18px -10px var(--shadow-glass-depth);
+}
+
+.glass-panel-strong {
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-glass);
+  box-shadow:
+    inset 0 1px 0 0 var(--border-glass-highlight),
+    0 12px 28px -12px var(--shadow-glass-depth);
+}
+
+.glass-subtle {
+  background: var(--surface-glass-subtle);
+  border: 1px solid var(--border-glass);
+}
+
+header.glass-panel {
+  background: var(--surface-nav);
+}
+
+/* Enable moderate GPU blur ONLY on desktop viewports & sticky header */
+@media (min-width: 768px) {
+  :root {
+    --surface-glass: rgba(255, 250, 240, 0.62);
+    --surface-glass-strong: rgba(255, 251, 243, 0.78);
+    --surface-nav: rgba(246, 242, 232, 0.8);
+  }
+
+  .dark {
+    --surface-glass: rgba(18, 34, 38, 0.6);
+    --surface-glass-strong: rgba(18, 34, 38, 0.78);
+    --surface-nav: rgba(10, 22, 25, 0.8);
+  }
+
+  header.glass-panel {
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+  }
+
+  .glass-panel-strong {
+    backdrop-filter: blur(14px) saturate(135%);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+  }
+}
+
+/* Crisp Tactile Buttons (no backdrop-filter inside buttons to prevent scroll & tap lag) */
+.btn-glass-3d {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  ), var(--glass-btn-bg);
+  border: 1px solid var(--border-glass);
+  box-shadow:
+    inset 0 1px 0 0 var(--border-glass-highlight),
+    0 2px 8px -4px var(--shadow-glass-depth);
+  transition: transform 100ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.btn-glass-3d:hover:not(:disabled) {
+  background: var(--glass-btn-hover);
+}
+
+.btn-glass-3d:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-glass-primary {
+  background: linear-gradient(
+    180deg,
+    var(--glass-btn-primary-top) 0%,
+    var(--glass-btn-primary-bottom) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.35),
+    0 4px 12px -4px rgba(15, 118, 110, 0.38);
+  transition: transform 100ms ease, filter 120ms ease;
+}
+
+.btn-glass-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn-glass-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-glass-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(220, 38, 38, 0.32);
+  box-shadow: 0 2px 8px -4px rgba(185, 28, 28, 0.16);
+  transition: transform 100ms ease, background-color 120ms ease;
+}
+
+.btn-glass-danger:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.2);
+}
+
+.btn-glass-danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Smooth offscreen rendering for long tuition / application lists */
+.list-card-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+/* Fix mobile select text color & dark mode option contrast */
+select option {
+  background-color: var(--canvas-bg);
+  color: var(--text-primary);
+}

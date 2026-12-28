@@ -1,0 +1,534 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Safety Net: Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isTutorPhoneKey(key) {
+      return key is string && key.matches('^t_[a-f0-9]{32}$');
+    }
+    function isGuardianPhoneKey(key) {
+      return key is string && key.matches('^g_[a-f0-9]{32}$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'dontofahim@gmail.com' ||
+        request.auth.token.email == 'fahiim.shahriiar@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidTutorAuth(data) {
+      return data.keys().hasAll(['phoneKey', 'tutorId', 'name', 'salt', 'pinHash', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['phoneKey', 'tutorId', 'name', 'salt', 'pinHash', 'createdAt', 'updatedAt'])
+        && isTutorPhoneKey(data.phoneKey)
+        && isValidId(data.tutorId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.salt is string && data.salt.matches('^[a-f0-9]{32}$')
+        && data.pinHash is string && data.pinHash.matches('^[a-f0-9]{64}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuardianAuth(data) {
+      return data.keys().hasAll(['phoneKey', 'name', 'salt', 'pinHash', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['phoneKey', 'name', 'salt', 'pinHash', 'createdAt', 'updatedAt'])
+        && isGuardianPhoneKey(data.phoneKey)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.salt is string && data.salt.matches('^[a-f0-9]{32}$')
+        && data.pinHash is string && data.pinHash.matches('^[a-f0-9]{64}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTutor(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'college', 'year', 'batch', 'course',
+          'subjects', 'experience', 'preferredAreas', 'expectedSalary',
+          'gender', 'bio', 'photoUrl', 'verified', 'verificationStatus',
+          'hasDocuments', 'cooldownUntilMs', 'activeApplicationId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'college', 'year', 'batch', 'course',
+          'subjects', 'experience', 'preferredAreas', 'expectedSalary',
+          'gender', 'bio', 'photoUrl', 'verified', 'verificationStatus',
+          'hasDocuments', 'cooldownUntilMs', 'activeApplicationId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.college == 'Chittagong Medical College'
+        && data.year is string && data.year.size() >= 1 && data.year.size() <= 40
+        && data.batch is string && data.batch.size() <= 30
+        && data.course is string && data.course.size() >= 1 && data.course.size() <= 60
+        && data.subjects is list && data.subjects.size() <= 12
+        && (data.subjects.size() == 0 || data.subjects[0] is string)
+        && data.experience is string && data.experience.size() <= 600
+        && data.preferredAreas is list && data.preferredAreas.size() <= 10
+        && (data.preferredAreas.size() == 0 || data.preferredAreas[0] is string)
+        && data.expectedSalary is number && data.expectedSalary >= 0 && data.expectedSalary <= 100000
+        && data.gender in ['male', 'female']
+        && data.bio is string && data.bio.size() <= 800
+        && data.photoUrl is string && data.photoUrl.size() <= 200000
+        && data.verified is bool
+        && data.verificationStatus in ['pending', 'approved', 'rejected']
+        && data.hasDocuments is bool
+        && data.cooldownUntilMs is number && data.cooldownUntilMs >= 0
+        && data.activeApplicationId is string && data.activeApplicationId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTutorDocument(data) {
+      return data.keys().hasAll(['uid', 'phone', 'birthYear', 'studentIdImage', 'nidImage', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'phone', 'birthYear', 'studentIdImage', 'nidImage', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 32
+        && data.birthYear is number && data.birthYear >= 1980 && data.birthYear <= 2012
+        && data.studentIdImage is string && data.studentIdImage.size() <= 350000
+        && data.nidImage is string && data.nidImage.size() <= 350000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTuition(data) {
+      return data.keys().hasAll([
+          'id', 'guardianPhoneKey', 'title', 'studentClass',
+          'curriculum', 'subjects', 'area', 'addressHint', 'daysPerWeek',
+          'duration', 'salary', 'genderPreference', 'notes', 'status',
+          'acceptedTutorId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'guardianPhoneKey', 'title', 'studentClass',
+          'curriculum', 'subjects', 'area', 'addressHint', 'daysPerWeek',
+          'duration', 'salary', 'genderPreference', 'notes', 'status',
+          'acceptedTutorId', 'contactWindowUntilMs', 'contactConfirmed',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isGuardianPhoneKey(data.guardianPhoneKey)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 60
+        && data.curriculum is string && data.curriculum.size() >= 1 && data.curriculum.size() <= 60
+        && data.subjects is list && data.subjects.size() >= 1 && data.subjects.size() <= 12
+        && data.subjects[0] is string
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 80
+        && data.addressHint is string && data.addressHint.size() <= 160
+        && data.daysPerWeek is number && data.daysPerWeek >= 1 && data.daysPerWeek <= 7
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 40
+        && data.salary is number && data.salary >= 500 && data.salary <= 200000
+        && data.genderPreference in ['any', 'male', 'female']
+        && data.notes is string && data.notes.size() <= 600
+        && data.status in ['open', 'matched', 'closed']
+        && data.acceptedTutorId is string && data.acceptedTutorId.size() <= 128
+        && (!('contactWindowUntilMs' in data) || (data.contactWindowUntilMs is number && data.contactWindowUntilMs >= 0))
+        && (!('contactConfirmed' in data) || data.contactConfirmed is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuardianTuition(data) {
+      return data.keys().hasAll([
+          'id', 'guardianPhoneKey', 'guardianPhone', 'fullAddress', 'title',
+          'studentClass', 'curriculum', 'subjects', 'area', 'addressHint',
+          'daysPerWeek', 'duration', 'salary', 'genderPreference', 'notes',
+          'status', 'acceptedTutorId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'guardianPhoneKey', 'guardianPhone', 'fullAddress', 'title',
+          'studentClass', 'curriculum', 'subjects', 'area', 'addressHint',
+          'daysPerWeek', 'duration', 'salary', 'genderPreference', 'notes',
+          'status', 'acceptedTutorId', 'contactWindowUntilMs', 'contactConfirmed',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isGuardianPhoneKey(data.guardianPhoneKey)
+        && data.guardianPhone is string && data.guardianPhone.size() >= 6 && data.guardianPhone.size() <= 32
+        && data.fullAddress is string && data.fullAddress.size() <= 240
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 60
+        && data.curriculum is string && data.curriculum.size() >= 1 && data.curriculum.size() <= 60
+        && data.subjects is list && data.subjects.size() >= 1 && data.subjects.size() <= 12
+        && data.subjects[0] is string
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 80
+        && data.addressHint is string && data.addressHint.size() <= 160
+        && data.daysPerWeek is number && data.daysPerWeek >= 1 && data.daysPerWeek <= 7
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 40
+        && data.salary is number && data.salary >= 500 && data.salary <= 200000
+        && data.genderPreference in ['any', 'male', 'female']
+        && data.notes is string && data.notes.size() <= 600
+        && data.status in ['open', 'matched', 'closed']
+        && data.acceptedTutorId is string && data.acceptedTutorId.size() <= 128
+        && (!('contactWindowUntilMs' in data) || (data.contactWindowUntilMs is number && data.contactWindowUntilMs >= 0))
+        && (!('contactConfirmed' in data) || data.contactConfirmed is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll([
+          'id', 'tuitionId', 'tuitionTitle', 'guardianPhoneKey', 'tutorId',
+          'tutorName', 'tutorYear', 'tutorBatch', 'tutorCourse',
+          'tutorSubjects', 'tutorExperience', 'tutorBio', 'tutorPhotoUrl',
+          'tutorGender', 'tutorVerified', 'message', 'status',
+          'tutorPhoneShared', 'guardianPhoneShared', 'guardianAddressShared',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tuitionId', 'tuitionTitle', 'guardianPhoneKey', 'tutorId',
+          'tutorName', 'tutorYear', 'tutorBatch', 'tutorCourse',
+          'tutorSubjects', 'tutorExperience', 'tutorBio', 'tutorPhotoUrl',
+          'tutorGender', 'tutorVerified',
+          'tutorPreferredAreas', 'tutorExpectedSalary',
+          'tuitionClass', 'tuitionCurriculum', 'tuitionSubjects', 'tuitionArea',
+          'tuitionAddressHint', 'tuitionDaysPerWeek', 'tuitionDuration',
+          'tuitionSalary', 'tuitionGenderPref', 'tuitionNotes',
+          'message', 'status',
+          'tutorPhoneShared', 'guardianPhoneShared', 'guardianAddressShared',
+          'acceptedAtMs', 'contactWindowUntilMs', 'contactConfirmed',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.tuitionId)
+        && data.tuitionTitle is string && data.tuitionTitle.size() <= 140
+        && isGuardianPhoneKey(data.guardianPhoneKey)
+        && isValidId(data.tutorId)
+        && data.tutorName is string && data.tutorName.size() >= 1 && data.tutorName.size() <= 100
+        && data.tutorYear is string && data.tutorYear.size() <= 40
+        && data.tutorBatch is string && data.tutorBatch.size() <= 30
+        && data.tutorCourse is string && data.tutorCourse.size() <= 60
+        && data.tutorSubjects is list && data.tutorSubjects.size() <= 12
+        && (data.tutorSubjects.size() == 0 || data.tutorSubjects[0] is string)
+        && data.tutorExperience is string && data.tutorExperience.size() <= 600
+        && data.tutorBio is string && data.tutorBio.size() <= 800
+        && data.tutorPhotoUrl is string && data.tutorPhotoUrl.size() <= 200000
+        && data.tutorGender in ['male', 'female']
+        && data.tutorVerified is bool
+        && (!('tutorPreferredAreas' in data) || (data.tutorPreferredAreas is list && data.tutorPreferredAreas.size() <= 10))
+        && (!('tutorExpectedSalary' in data) || (data.tutorExpectedSalary is number && data.tutorExpectedSalary >= 0 && data.tutorExpectedSalary <= 100000))
+        && (!('tuitionClass' in data) || (data.tuitionClass is string && data.tuitionClass.size() <= 60))
+        && (!('tuitionCurriculum' in data) || (data.tuitionCurriculum is string && data.tuitionCurriculum.size() <= 60))
+        && (!('tuitionSubjects' in data) || (data.tuitionSubjects is list && data.tuitionSubjects.size() <= 12))
+        && (!('tuitionArea' in data) || (data.tuitionArea is string && data.tuitionArea.size() <= 80))
+        && (!('tuitionAddressHint' in data) || (data.tuitionAddressHint is string && data.tuitionAddressHint.size() <= 160))
+        && (!('tuitionDaysPerWeek' in data) || (data.tuitionDaysPerWeek is number && data.tuitionDaysPerWeek >= 1 && data.tuitionDaysPerWeek <= 7))
+        && (!('tuitionDuration' in data) || (data.tuitionDuration is string && data.tuitionDuration.size() <= 40))
+        && (!('tuitionSalary' in data) || (data.tuitionSalary is number && data.tuitionSalary >= 0 && data.tuitionSalary <= 200000))
+        && (!('tuitionGenderPref' in data) || data.tuitionGenderPref in ['any', 'male', 'female'])
+        && (!('tuitionNotes' in data) || (data.tuitionNotes is string && data.tuitionNotes.size() <= 600))
+        && data.message is string && data.message.size() <= 500
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.tutorPhoneShared is string && data.tutorPhoneShared.size() <= 32
+        && data.guardianPhoneShared is string && data.guardianPhoneShared.size() <= 32
+        && data.guardianAddressShared is string && data.guardianAddressShared.size() <= 240
+        && (!('acceptedAtMs' in data) || (data.acceptedAtMs is number && data.acceptedAtMs >= 0))
+        && (!('contactWindowUntilMs' in data) || (data.contactWindowUntilMs is number && data.contactWindowUntilMs >= 0))
+        && (!('contactConfirmed' in data) || data.contactConfirmed is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuardianNotification(data) {
+      return data.keys().hasAll([
+          'id', 'guardianPhoneKey', 'tuitionId', 'tuitionTitle',
+          'applicationId', 'tutorName', 'tutorYear', 'tutorCourse',
+          'type', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'guardianPhoneKey', 'tuitionId', 'tuitionTitle',
+          'applicationId', 'tutorName', 'tutorYear', 'tutorCourse',
+          'type', 'read', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isGuardianPhoneKey(data.guardianPhoneKey)
+        && isValidId(data.tuitionId)
+        && data.tuitionTitle is string && data.tuitionTitle.size() <= 140
+        && isValidId(data.applicationId)
+        && data.tutorName is string && data.tutorName.size() >= 1 && data.tutorName.size() <= 100
+        && data.tutorYear is string && data.tutorYear.size() <= 40
+        && data.tutorCourse is string && data.tutorCourse.size() <= 60
+        && data.type == 'new_application'
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Admins Registry ----
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // ---- Tutor Mobile+PIN Auth (Hashed PBKDF2, Non-enumerable) ----
+    match /tutor_auth/{phoneKey} {
+      allow get: if isTutorPhoneKey(phoneKey);
+      allow list: if false;
+      allow create: if isTutorPhoneKey(phoneKey)
+        && isValidTutorAuth(incoming())
+        && incoming().phoneKey == phoneKey
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin() && isTutorPhoneKey(phoneKey);
+    }
+
+    // ---- Guardian Mobile+PIN Auth (Hashed PBKDF2, Non-enumerable) ----
+    match /guardian_auth/{phoneKey} {
+      allow get: if isGuardianPhoneKey(phoneKey);
+      allow list: if false;
+      allow create: if isGuardianPhoneKey(phoneKey)
+        && isValidGuardianAuth(incoming())
+        && incoming().phoneKey == phoneKey
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin() && isGuardianPhoneKey(phoneKey);
+    }
+
+    // ---- Tutors (No public directory listing; Admin list only) ----
+    match /tutors/{tutorId} {
+      allow get: if isValidId(tutorId);
+      allow list: if isAdmin();
+      allow create: if isValidId(tutorId)
+        && isValidTutor(incoming())
+        && incoming().uid == tutorId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (incoming().verified == false && incoming().verificationStatus == 'pending'));
+      allow update: if isValidId(tutorId) && isValidTutor(incoming()) && (
+        isAdmin() || (
+          incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().verified == existing().verified
+          && incoming().verificationStatus == existing().verificationStatus
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'year', 'batch', 'course', 'subjects', 'experience',
+              'preferredAreas', 'expectedSalary', 'gender', 'bio',
+              'photoUrl', 'hasDocuments', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'cooldownUntilMs', 'activeApplicationId', 'updatedAt'
+            ])
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(tutorId);
+    }
+
+    // ---- Tutor Private Documents (Never publicly listable) ----
+    match /tutor_documents/{tutorId} {
+      allow get: if isValidId(tutorId);
+      allow list: if isAdmin();
+      allow create, update: if isValidId(tutorId)
+        && isValidTutorDocument(incoming())
+        && incoming().uid == tutorId
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(tutorId);
+    }
+
+    // ---- Tuitions (Anonymized open board — NO guardian name, phone, or address) ----
+    match /tuitions/{tuitionId} {
+      allow get: if isValidId(tuitionId);
+      allow list: if resource.data.status in ['open', 'matched'] || isAdmin();
+      allow create: if isValidId(tuitionId)
+        && isValidTuition(incoming())
+        && incoming().id == tuitionId
+        && incoming().status == 'open'
+        && incoming().acceptedTutorId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(tuitionId) && isValidTuition(incoming()) && (
+        isAdmin() || (
+          existing().status != 'closed'
+          && incoming().id == existing().id
+          && incoming().guardianPhoneKey == existing().guardianPhoneKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'acceptedTutorId', 'contactWindowUntilMs', 'contactConfirmed', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(tuitionId) && (
+        isAdmin() || existing().guardianPhoneKey != ''
+      );
+    }
+
+    // ---- Guardian's Private Posts (Scoped by non-enumerable hashed phoneKey) ----
+    match /guardian_tuitions/{phoneKey}/posts/{tuitionId} {
+      allow get: if isGuardianPhoneKey(phoneKey) && isValidId(tuitionId);
+      allow list: if isGuardianPhoneKey(phoneKey);
+      allow create: if isGuardianPhoneKey(phoneKey) && isValidId(tuitionId)
+        && isValidGuardianTuition(incoming())
+        && incoming().id == tuitionId
+        && incoming().guardianPhoneKey == phoneKey
+        && incoming().status == 'open'
+        && incoming().acceptedTutorId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isGuardianPhoneKey(phoneKey) && isValidId(tuitionId)
+        && isValidGuardianTuition(incoming())
+        && incoming().id == existing().id
+        && incoming().guardianPhoneKey == existing().guardianPhoneKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'acceptedTutorId', 'contactWindowUntilMs', 'contactConfirmed', 'updatedAt'
+        ]);
+      allow delete: if isGuardianPhoneKey(phoneKey) && isValidId(tuitionId);
+    }
+
+    // ---- Guardian's Received Applications (Scoped by hashed phoneKey) ----
+    match /guardian_applications/{phoneKey}/items/{applicationId} {
+      allow get: if isGuardianPhoneKey(phoneKey) && isValidId(applicationId);
+      allow list: if isGuardianPhoneKey(phoneKey);
+      allow create: if isGuardianPhoneKey(phoneKey) && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().id == applicationId
+        && incoming().guardianPhoneKey == phoneKey
+        && incoming().status == 'pending'
+        && incoming().tutorPhoneShared == ''
+        && incoming().guardianPhoneShared == ''
+        && incoming().guardianAddressShared == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isGuardianPhoneKey(phoneKey) && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().id == existing().id
+        && incoming().tuitionId == existing().tuitionId
+        && incoming().guardianPhoneKey == existing().guardianPhoneKey
+        && incoming().tutorId == existing().tutorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().status == 'pending'
+            && incoming().status in ['accepted', 'declined']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'tutorPhoneShared', 'guardianPhoneShared', 'guardianAddressShared',
+              'acceptedAtMs', 'contactWindowUntilMs', 'contactConfirmed', 'updatedAt'
+            ])) ||
+          (existing().status == 'accepted'
+            && incoming().status == 'accepted'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'tutorPhoneShared', 'contactConfirmed', 'updatedAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isGuardianPhoneKey(phoneKey) && isValidId(applicationId);
+    }
+
+    // ---- Guardian Notifications (Live updates when a tutor applies) ----
+    match /guardian_notifications/{phoneKey}/items/{notificationId} {
+      allow get: if isGuardianPhoneKey(phoneKey) && isValidId(notificationId);
+      allow list: if isGuardianPhoneKey(phoneKey);
+      allow create: if isGuardianPhoneKey(phoneKey) && isValidId(notificationId)
+        && isValidGuardianNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().guardianPhoneKey == phoneKey
+        && incoming().read == false
+        && incoming().createdAt == request.time;
+      allow update: if isGuardianPhoneKey(phoneKey) && isValidId(notificationId)
+        && isValidGuardianNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().guardianPhoneKey == existing().guardianPhoneKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isGuardianPhoneKey(phoneKey) && isValidId(notificationId);
+    }
+
+    // ---- Tutor's Own Applications (Scoped by private tutorId) ----
+    match /tutor_applications/{tutorId}/items/{applicationId} {
+      allow get: if isValidId(tutorId) && isValidId(applicationId);
+      allow list: if isValidId(tutorId);
+      allow create: if isValidId(tutorId) && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().id == applicationId
+        && incoming().tutorId == tutorId
+        && incoming().status == 'pending'
+        && incoming().tutorPhoneShared == ''
+        && incoming().guardianPhoneShared == ''
+        && incoming().guardianAddressShared == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(tutorId) && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().id == existing().id
+        && incoming().tuitionId == existing().tuitionId
+        && incoming().guardianPhoneKey == existing().guardianPhoneKey
+        && incoming().tutorId == existing().tutorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().status == 'pending'
+            && incoming().status in ['accepted', 'declined']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'tutorPhoneShared', 'guardianPhoneShared', 'guardianAddressShared',
+              'acceptedAtMs', 'contactWindowUntilMs', 'contactConfirmed', 'updatedAt'
+            ])) ||
+          (existing().status == 'accepted'
+            && incoming().status == 'accepted'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'tutorPhoneShared', 'contactConfirmed', 'updatedAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isValidId(tutorId) && isValidId(applicationId);
+    }
+
+    // ---- Master Applications Ledger (Admin list only) ----
+    match /applications/{applicationId} {
+      allow get: if isAdmin() && isValidId(applicationId);
+      allow list: if isAdmin();
+      allow create: if isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().id == applicationId
+        && incoming().status == 'pending'
+        && incoming().tutorPhoneShared == ''
+        && incoming().guardianPhoneShared == ''
+        && incoming().guardianAddressShared == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(applicationId) && isValidApplication(incoming()) && (
+        isAdmin() || (
+          incoming().id == existing().id
+          && incoming().tuitionId == existing().tuitionId
+          && incoming().guardianPhoneKey == existing().guardianPhoneKey
+          && incoming().tutorId == existing().tutorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (existing().status == 'pending'
+              && incoming().status in ['accepted', 'declined']
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'tutorPhoneShared', 'guardianPhoneShared', 'guardianAddressShared',
+                'acceptedAtMs', 'contactWindowUntilMs', 'contactConfirmed', 'updatedAt'
+              ])) ||
+            (existing().status == 'accepted'
+              && incoming().status == 'accepted'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'tutorPhoneShared', 'contactConfirmed', 'updatedAt'
+              ]))
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(applicationId);
+    }
+  }
+}

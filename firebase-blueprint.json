@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "TutorAuth": {
+      "title": "TutorAuth",
+      "description": "Salted PBKDF2-SHA256 PIN credential record keyed by hashed BD mobile number. Never stores plaintext PINs.",
+      "type": "object",
+      "properties": {
+        "phoneKey": { "type": "string", "maxLength": 64, "pattern": "^t_[a-f0-9]{32}$" },
+        "tutorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "salt": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{32}$" },
+        "pinHash": { "type": "string", "maxLength": 128, "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phoneKey", "tutorId", "name", "salt", "pinHash", "createdAt", "updatedAt"]
+    },
+    "GuardianAuth": {
+      "title": "GuardianAuth",
+      "description": "Salted PBKDF2-SHA256 PIN credential record for guardians keyed by hashed BD mobile number. Never stores plaintext PINs.",
+      "type": "object",
+      "properties": {
+        "phoneKey": { "type": "string", "maxLength": 64, "pattern": "^g_[a-f0-9]{32}$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "salt": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{32}$" },
+        "pinHash": { "type": "string", "maxLength": 128, "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phoneKey", "name", "salt", "pinHash", "createdAt", "updatedAt"]
+    },
+    "Tutor": {
+      "title": "Tutor",
+      "description": "Private CMC medical tutor profile without phone, email, or identity document images. Not publicly listable.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "college": { "type": "string", "enum": ["Chittagong Medical College"] },
+        "year": { "type": "string", "maxLength": 40 },
+        "batch": { "type": "string", "maxLength": 30 },
+        "course": { "type": "string", "maxLength": 60 },
+        "subjects": { "type": "array" },
+        "experience": { "type": "string", "maxLength": 600 },
+        "preferredAreas": { "type": "array" },
+        "expectedSalary": { "type": "number" },
+        "gender": { "type": "string", "enum": ["male", "female"] },
+        "bio": { "type": "string", "maxLength": 800 },
+        "photoUrl": { "type": "string", "maxLength": 200000 },
+        "verified": { "type": "boolean" },
+        "verificationStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "hasDocuments": { "type": "boolean" },
+        "cooldownUntilMs": { "type": "number" },
+        "activeApplicationId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "name",
+        "college",
+        "year",
+        "batch",
+        "course",
+        "subjects",
+        "experience",
+        "preferredAreas",
+        "expectedSalary",
+        "gender",
+        "bio",
+        "photoUrl",
+        "verified",
+        "verificationStatus",
+        "hasDocuments",
+        "cooldownUntilMs",
+        "activeApplicationId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TutorDocument": {
+      "title": "TutorDocument",
+      "description": "Private verification documents and mobile number for a CMC tutor. Never publicly listable.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 32 },
+        "birthYear": { "type": "number" },
+        "studentIdImage": { "type": "string", "maxLength": 350000 },
+        "nidImage": { "type": "string", "maxLength": 350000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "phone", "birthYear", "studentIdImage", "nidImage", "updatedAt"]
+    },
+    "Tuition": {
+      "title": "Tuition",
+      "description": "Anonymized open tuition post visible to tutors. Contains zero guardian name, phone, or full address.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "guardianPhoneKey": { "type": "string", "maxLength": 64, "pattern": "^g_[a-f0-9]{32}$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "studentClass": { "type": "string", "maxLength": 60 },
+        "curriculum": { "type": "string", "maxLength": 60 },
+        "subjects": { "type": "array" },
+        "area": { "type": "string", "maxLength": 80 },
+        "addressHint": { "type": "string", "maxLength": 160 },
+        "daysPerWeek": { "type": "number" },
+        "duration": { "type": "string", "maxLength": 40 },
+        "salary": { "type": "number" },
+        "genderPreference": { "type": "string", "enum": ["any", "male", "female"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["open", "matched", "closed"] },
+        "acceptedTutorId": { "type": "string", "maxLength": 128 },
+        "contactWindowUntilMs": { "type": "number" },
+        "contactConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "guardianPhoneKey",
+        "title",
+        "studentClass",
+        "curriculum",
+        "subjects",
+        "area",
+        "addressHint",
+        "daysPerWeek",
+        "duration",
+        "salary",
+        "genderPreference",
+        "notes",
+        "status",
+        "acceptedTutorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuardianTuition": {
+      "title": "GuardianTuition",
+      "description": "Guardian's private copy of a posted tuition including mobile number and full address.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "guardianPhoneKey": { "type": "string", "maxLength": 64, "pattern": "^g_[a-f0-9]{32}$" },
+        "guardianPhone": { "type": "string", "maxLength": 32 },
+        "fullAddress": { "type": "string", "maxLength": 240 },
+        "title": { "type": "string", "maxLength": 140 },
+        "studentClass": { "type": "string", "maxLength": 60 },
+        "curriculum": { "type": "string", "maxLength": 60 },
+        "subjects": { "type": "array" },
+        "area": { "type": "string", "maxLength": 80 },
+        "addressHint": { "type": "string", "maxLength": 160 },
+        "daysPerWeek": { "type": "number" },
+        "duration": { "type": "string", "maxLength": 40 },
+        "salary": { "type": "number" },
+        "genderPreference": { "type": "string", "enum": ["any", "male", "female"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["open", "matched", "closed"] },
+        "acceptedTutorId": { "type": "string", "maxLength": 128 },
+        "contactWindowUntilMs": { "type": "number" },
+        "contactConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "guardianPhoneKey",
+        "guardianPhone",
+        "fullAddress",
+        "title",
+        "studentClass",
+        "curriculum",
+        "subjects",
+        "area",
+        "addressHint",
+        "daysPerWeek",
+        "duration",
+        "salary",
+        "genderPreference",
+        "notes",
+        "status",
+        "acceptedTutorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "Tutor tuition application snapshot. Contact numbers stay hidden until accepted.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tuitionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tuitionTitle": { "type": "string", "maxLength": 140 },
+        "guardianPhoneKey": { "type": "string", "maxLength": 64, "pattern": "^g_[a-f0-9]{32}$" },
+        "tutorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tutorName": { "type": "string", "maxLength": 100 },
+        "tutorYear": { "type": "string", "maxLength": 40 },
+        "tutorBatch": { "type": "string", "maxLength": 30 },
+        "tutorCourse": { "type": "string", "maxLength": 60 },
+        "tutorSubjects": { "type": "array" },
+        "tutorExperience": { "type": "string", "maxLength": 600 },
+        "tutorBio": { "type": "string", "maxLength": 800 },
+        "tutorPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "tutorGender": { "type": "string", "enum": ["male", "female"] },
+        "tutorVerified": { "type": "boolean" },
+        "tutorPreferredAreas": { "type": "array" },
+        "tutorExpectedSalary": { "type": "number" },
+        "tuitionClass": { "type": "string", "maxLength": 60 },
+        "tuitionCurriculum": { "type": "string", "maxLength": 60 },
+        "tuitionSubjects": { "type": "array" },
+        "tuitionArea": { "type": "string", "maxLength": 80 },
+        "tuitionAddressHint": { "type": "string", "maxLength": 160 },
+        "tuitionDaysPerWeek": { "type": "number" },
+        "tuitionDuration": { "type": "string", "maxLength": 40 },
+        "tuitionSalary": { "type": "number" },
+        "tuitionGenderPref": { "type": "string", "enum": ["any", "male", "female"] },
+        "tuitionNotes": { "type": "string", "maxLength": 600 },
+        "message": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "tutorPhoneShared": { "type": "string", "maxLength": 32 },
+        "guardianPhoneShared": { "type": "string", "maxLength": 32 },
+        "guardianAddressShared": { "type": "string", "maxLength": 240 },
+        "acceptedAtMs": { "type": "number" },
+        "contactWindowUntilMs": { "type": "number" },
+        "contactConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "tuitionId",
+        "tuitionTitle",
+        "guardianPhoneKey",
+        "tutorId",
+        "tutorName",
+        "tutorYear",
+        "tutorBatch",
+        "tutorCourse",
+        "tutorSubjects",
+        "tutorExperience",
+        "tutorBio",
+        "tutorPhotoUrl",
+        "tutorGender",
+        "tutorVerified",
+        "message",
+        "status",
+        "tutorPhoneShared",
+        "guardianPhoneShared",
+        "guardianAddressShared",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuardianNotification": {
+      "title": "GuardianNotification",
+      "description": "Real-time notification delivered to a guardian's phoneKey when a tutor applies.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "guardianPhoneKey": { "type": "string", "maxLength": 64, "pattern": "^g_[a-f0-9]{32}$" },
+        "tuitionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tuitionTitle": { "type": "string", "maxLength": 140 },
+        "applicationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tutorName": { "type": "string", "maxLength": 100 },
+        "tutorYear": { "type": "string", "maxLength": 40 },
+        "tutorCourse": { "type": "string", "maxLength": 60 },
+        "type": { "type": "string", "enum": ["new_application"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "guardianPhoneKey",
+        "tuitionId",
+        "tuitionTitle",
+        "applicationId",
+        "tutorName",
+        "tutorYear",
+        "tutorCourse",
+        "type",
+        "read",
+        "createdAt"
+      ]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Trusted administrator marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/tutor_auth/{phoneKey}": {
+      "schema": { "$ref": "#/entities/TutorAuth" },
+      "description": "Mobile number hash -> salted PBKDF2 PIN credential lookup. Never listable."
+    },
+    "/guardian_auth/{phoneKey}": {
+      "schema": { "$ref": "#/entities/GuardianAuth" },
+      "description": "Guardian mobile number hash -> salted PBKDF2 PIN credential lookup. Never listable."
+    },
+    "/tutors/{tutorId}": {
+      "schema": { "$ref": "#/entities/Tutor" },
+      "description": "CMC tutor profile. Never publicly listable (admin list only)."
+    },
+    "/tutor_documents/{tutorId}": {
+      "schema": { "$ref": "#/entities/TutorDocument" },
+      "description": "Private verification documents and mobile number. Admin list only."
+    },
+    "/tuitions/{tuitionId}": {
+      "schema": { "$ref": "#/entities/Tuition" },
+      "description": "Anonymized open tuition board without guardian name, phone, or full address."
+    },
+    "/guardian_tuitions/{phoneKey}/posts/{tuitionId}": {
+      "schema": { "$ref": "#/entities/GuardianTuition" },
+      "description": "Guardian's posted tuitions scoped by hashed mobile number."
+    },
+    "/guardian_applications/{phoneKey}/items/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Applications received for a guardian's tuitions scoped by hashed mobile number."
+    },
+    "/guardian_notifications/{phoneKey}/items/{notificationId}": {
+      "schema": { "$ref": "#/entities/GuardianNotification" },
+      "description": "Real-time notifications sent to a guardian when a tutor applies."
+    },
+    "/tutor_applications/{tutorId}/items/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Tutor's own submitted applications and accepted contact reveals."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Master application record for admin oversight (admin list only)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized admin role registry."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Omega Tuition Media — CMC Tutors",
+  "description": "Chittagong Medical College verified tutor and guardian tuition matching platform with glassmorphic design, eye care mode, dark mode, Bengali & English support, and 24-hour smart application cooldown.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
